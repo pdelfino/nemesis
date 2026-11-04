@@ -13,6 +13,8 @@ Written 2026-OCTOBER-19, in the evening, when the work moved from the first Mac 
 
 * What waits on the maintainer
 
+- 2026-NOVEMBER-03: #197 landed (a page may read a file the user chose). =make ci= and the GitHub run fail at =npm audit --audit-level=high= only: Electron 44.9.0 (GHSA-jr5w-w6x2-84p9) and transitive body-parser (GHSA-27r3-jxmh-p828), neither from #197. The bump waits on a yes. Picks waiting: #198 (debug tooling), #199 (plain keys while typing in a field).
+
 No session can finish these; each needs Pedro.
 
 - #36, signing and notarization (M5): an Apple Developer Program membership (USD 99 per year), a Developer ID Application certificate and an App Store Connect API key. Then =make app-signed= and =make verify-app=, as [[file:release-checklist.org][docs/release-checklist.org]] describes.

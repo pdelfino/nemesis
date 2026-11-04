@@ -73,6 +73,33 @@ export function originOf(url: string | undefined): string | null {
   }
 }
 
+/** What a `fileSystem` check says about the access it is for. */
+export interface FileAccessDetails {
+  readonly fileAccessType?: string | undefined
+  readonly isDirectory?: boolean | undefined
+}
+
+/**
+ * The one exception to denied by default that needs no yes (#197): a web page
+ * reading one file. A File System Access handle exists only because the user
+ * picked or dropped that file, so the choice has already been made, and sites
+ * that take an upload this way fail without it. Writing and directories stay
+ * refused, and so does the cockpit's own origin. Pure, for the unit tests.
+ */
+export function readsHandedFile(
+  permission: ElectronPermission,
+  origin: string | null,
+  details: FileAccessDetails,
+): boolean {
+  return (
+    permission === 'fileSystem' &&
+    origin !== null &&
+    /^https?:\/\//.test(origin) &&
+    details.fileAccessType === 'readable' &&
+    details.isDirectory === false
+  )
+}
+
 /** The permissions Chromium checks, rather than requests, when a page asks for a device. */
 const DEVICE_PERMISSIONS: readonly ElectronPermission[] = ['hid', 'serial', 'usb']
 
@@ -156,11 +183,13 @@ export class PermissionPolicy {
     // refused silently, and the request that follows a real ask gets the
     // line. The device permissions are the exception: for USB, HID and
     // serial the check is the gate `requestDevice` stops at, so a refusal
-    // there is the user's only sign the page asked.
+    // there is the user's only sign the page asked. So is a refused
+    // `fileSystem` check: no request follows it, the page's call just fails.
     session.setPermissionCheckHandler((_contents, permission, requestingOrigin, details) => {
       const origin = originOf(details.requestingUrl) ?? originOf(requestingOrigin)
-      const granted = this.decide(permission, origin, details)
-      if (!granted && DEVICE_PERMISSIONS.includes(permission)) {
+      const granted =
+        this.decide(permission, origin, details) || readsHandedFile(permission, origin, details)
+      if (!granted && (DEVICE_PERMISSIONS.includes(permission) || permission === 'fileSystem')) {
         this.deny([permission], origin, 'check')
       }
       return granted

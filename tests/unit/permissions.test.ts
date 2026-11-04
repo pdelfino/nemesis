@@ -4,6 +4,7 @@ import {
   originOf,
   PermissionPolicy,
   permissionNames,
+  readsHandedFile,
   type ElectronPermission,
   type PermissionSurface,
 } from '../../src/main/security/permissions'
@@ -252,6 +253,41 @@ describe('PermissionPolicy', () => {
     stop()
     ask(session, 'notifications', page)
     expect(notices).toEqual([])
+  })
+
+  it('lets a web page read one file it was handed, and nothing else on the file system (#197)', () => {
+    const read = { fileAccessType: 'readable', isDirectory: false }
+    expect(readsHandedFile('fileSystem', origin, read)).toBe(true)
+    expect(readsHandedFile('fileSystem', 'http://localhost:3000', read)).toBe(true)
+    expect(readsHandedFile('fileSystem', origin, { ...read, fileAccessType: 'writable' })).toBe(
+      false,
+    )
+    expect(readsHandedFile('fileSystem', origin, { ...read, isDirectory: true })).toBe(false)
+    expect(readsHandedFile('fileSystem', origin, {})).toBe(false)
+    expect(readsHandedFile('fileSystem', null, read)).toBe(false)
+    expect(readsHandedFile('fileSystem', 'nemesis://app', read)).toBe(false)
+    expect(readsHandedFile('fileSystem', 'file://', read)).toBe(false)
+    expect(readsHandedFile('geolocation', origin, read)).toBe(false)
+  })
+
+  it('answers a fileSystem check by the rule, and announces a refusal once (#197)', () => {
+    const policy = new PermissionPolicy()
+    const session = fakeSession()
+    const lines: AgentNoticeEvent[] = []
+    policy.on((event) => lines.push(event))
+    policy.apply(session)
+    const check = (details: object): boolean | undefined =>
+      session.check?.(contents, 'fileSystem' as never, origin, {
+        isMainFrame: false,
+        ...details,
+      } as never)
+    expect(check({ fileAccessType: 'readable', isDirectory: false })).toBe(true)
+    expect(lines).toHaveLength(0)
+    expect(check({ fileAccessType: 'writable', isDirectory: false })).toBe(false)
+    expect(check({ fileAccessType: 'readable', isDirectory: true })).toBe(false)
+    expect(lines).toHaveLength(1)
+    expect(lines[0]?.text).toContain(`Denied fileSystem for ${origin}`)
+    expect(ask(session, 'fileSystem', page)).toBe(false)
   })
 
   it('announces a refused device check, the gate requestDevice stops at', () => {

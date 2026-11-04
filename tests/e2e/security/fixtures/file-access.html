@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>file-access</title>
+    <style>
+      #zone {
+        width: 400px;
+        height: 200px;
+        border: 1px solid black;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="zone">Drop a file here</div>
+    <script>
+      // A file a page reads the way react-dropzone does: through the handle
+      // of the dropped item, never through an input element (#197).
+      const zone = document.getElementById('zone')
+      zone.addEventListener('dragover', (event) => event.preventDefault())
+      zone.addEventListener('drop', (event) => {
+        event.preventDefault()
+        globalThis.__handle = event.dataTransfer.items[0].getAsFileSystemHandle()
+      })
+      globalThis.__read = async () => {
+        try {
+          const handle = await globalThis.__handle
+          return `read: ${await (await handle.getFile()).text()}`
+        } catch (error) {
+          return `refused: ${error.name}`
+        }
+      }
+      globalThis.__write = async () => {
+        try {
+          const handle = await globalThis.__handle
+          const writable = await handle.createWritable()
+          await writable.write('overwritten by the page')
+          await writable.close()
+          return 'written'
+        } catch (error) {
+          return `refused: ${error.name}`
+        }
+      }
+    </script>
+  </body>
+</html>
