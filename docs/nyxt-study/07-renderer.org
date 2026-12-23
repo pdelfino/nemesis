@@ -341,6 +341,39 @@ milestone; 6 and 8 are small; 7 is the one that needs an ADR first.
 - *A permission method per request type on the renderer.* Permissions are
   session policy installed once (#49).
 
+* Another engine to watch: Ladybird alpha (2026-DECEMBER-23)
+Pedro on Telegram, 2026-DECEMBER-23: "Document this on nyxt nemesis", with
+https://ladybird.org/posts/alpha/ .
+
+What the post says (Andreas Kling, 2026-NOVEMBER-23, read 2026-DECEMBER-23):
+- Ladybird is in alpha: downloads for macOS and Linux, a rolling channel with
+  automatic updates. Until now it had to be built from source.
+- "a new engine. The engine is our own, built from the ground up, and not a
+  fork": not Chromium (Blink), not WebKit, not Gecko.
+- It supports WebDriver and the Firefox DevTools protocol.
+- In-browser reporting of broken sites; crash reports the user reads before
+  sending.
+- Limits, in their words: "some websites won't work, and it will crash
+  sometimes"; "we make no promises about security today".
+- No timeline for beta or stable, no web-platform test numbers, no
+  embedding API, no Windows build mentioned.
+
+What it means for Nemesis:
+- Nothing changes now. Nemesis's page buffers are Electron WebContentsView
+  (Chromium), and the security posture in SECURITY.org leans on Chromium's
+  sandbox, partitions and fuses. An engine that makes "no promises about
+  security" cannot host page buffers that an agent reads.
+- The study above is why it is worth noting: Nyxt kept its renderer behind
+  the =ffi-*= generics so it could move from GTK WebKit to Electron. If
+  Nemesis keeps page-buffer calls behind one interface (the page-buffer API
+  in "The page-buffer API Nemesis needs first"), a second engine stays a
+  possible future, not a rewrite.
+- Its WebDriver and DevTools-protocol support are the parts an agent
+  browser would use first: the same kind of control surface Nemesis gets
+  from Chromium's debugger API today.
+- Revisit when Ladybird ships a beta with a security statement, or an
+  embedding API.
+
 * To file next
 
 1. M4 child: =page-buffer.ts= with create, destroy, load, reload, back and
